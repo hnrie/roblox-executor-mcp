@@ -19,13 +19,15 @@ export default function register(server: McpServer): void {
       }),
     },
     async ({ filePath, threadContext }) => {
-      if (!fs.existsSync(filePath)) {
-        return {
-          content: [{ type: "text" as const, text: `File not found: ${filePath}` }],
-        };
+      let code;
+      try {
+        code = await fs.promises.readFile(filePath, "utf-8");
+      } catch (err) {
+        if (err && typeof err === 'object' && 'code' in err && err.code === 'ENOENT') {
+          return { content: [{ type: "text" as const, text: `File not found: ${filePath}` }] };
+        }
+        throw err;
       }
-
-      const code = fs.readFileSync(filePath, "utf-8");
       console.error(`Executing file ${filePath} in thread ${threadContext}...`);
 
       return sendFireAndForget({
